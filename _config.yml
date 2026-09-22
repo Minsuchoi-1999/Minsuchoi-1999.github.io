@@ -42,6 +42,8 @@ category_navigation:
     url: /category/study-abroad/
     categories:
       - blog, 어학
+      - blog, 논문
+      - blog, 논문, 장학금
       - blog, 어학, 장학금, 논문, 운전면허
     description: TOEFL, GRE, 장학금, 준비 기록
   - title: 회고/Blog
