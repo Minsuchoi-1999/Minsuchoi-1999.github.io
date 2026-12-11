@@ -1,0 +1,161 @@
+{% assign copy = include.copy %}
+{% assign language = include.language %}
+<article id="scope-{{ language }}" lang="{{ language }}" data-language-content="{{ language }}">
+  <header class="research-hero">
+    <div class="research-shell scope-hero-layout">
+      <div>
+        <p class="research-kicker" lang="en">SCOPE · HiPC 2026</p>
+        <h1>{{ copy.question | escape }}</h1>
+        <p class="research-intro">{{ copy.summary | escape }}</p>
+        <p class="scope-byline" lang="en">{{ project.authors | escape }}<br>Kyungpook National University</p>
+      </div>
+      <img class="scope-hero-doodle" src="{{ '/assets/img/research/scope-sorting-doodle.png' | relative_url }}" alt="{{ copy.illustration_alt | escape }}" width="1752" height="897">
+    </div>
+  </header>
+
+  <div class="research-shell scope-body">
+    <section class="research-section scope-pim">
+      <div class="scope-prose">
+        <h2>{{ copy.pim.heading | escape }}</h2>
+        <p>{{ copy.pim.intro | escape }}</p>
+      </div>
+      <figure class="scope-pim-figure">
+        <img src="{{ '/assets/img/research/pim-data-movement-doodle.png' | relative_url }}" alt="{{ copy.pim.alt | escape }}" width="1774" height="887" loading="lazy">
+        <figcaption>
+          <span>{{ copy.pim.host | escape }}</span>
+          <span>{{ copy.pim.near_memory | escape }}</span>
+        </figcaption>
+      </figure>
+      <p class="scope-prose">{{ copy.pim.bridge | escape }}</p>
+    </section>
+
+    {% for chapter in copy.motivation %}
+      <section class="research-section">
+        <div class="scope-prose">
+          <h2>{{ chapter.title | escape }}</h2>
+          {% for paragraph in chapter.paragraphs %}
+            <p>{{ paragraph | escape }}</p>
+          {% endfor %}
+        </div>
+        {% if chapter.show_kmers %}
+          <figure class="scope-kmers">
+            <div class="scope-kmer-windows">
+              <div><strong>A C G</strong> T A <span>→</span> <b>ACG</b></div>
+              <div>A <strong>C G T</strong> A <span>→</span> <b>CGT</b></div>
+              <div>A C <strong>G T A</strong> <span>→</span> <b>GTA</b></div>
+            </div>
+            <figcaption>{{ copy.kmer_caption | escape }}</figcaption>
+          </figure>
+        {% endif %}
+        {% if chapter.findings %}
+          <div class="scope-findings">
+            {% for finding in chapter.findings %}
+              <div>
+                <h3>{{ finding.title | escape }}</h3>
+                <p>{{ finding.detail | escape }}</p>
+              </div>
+            {% endfor %}
+          </div>
+          <p class="scope-prose scope-transition">{{ chapter.conclusion | escape }}</p>
+        {% endif %}
+      </section>
+    {% endfor %}
+
+    {% include scope-diagrams.html copy=copy %}
+
+    <section class="research-section scope-evidence">
+      <div>
+        <h2>{{ copy.result_heading | escape }}</h2>
+        {% for paragraph in copy.result %}
+          <p>{{ paragraph | escape }}</p>
+        {% endfor %}
+        <dl class="scope-stat">
+          <dt>{{ copy.speedup | escape }}</dt>
+          <dd>1.48×</dd>
+        </dl>
+      </div>
+      <figure class="scope-chart">
+        <figcaption>
+          <strong>{{ copy.chart_title | escape }}</strong>
+          <span>{{ copy.chart_context | escape }}</span>
+        </figcaption>
+        <ul>
+          {% for variant in project.variants %}
+            {% assign width = variant.seconds | times: 100 | divided_by: 65 %}
+            <li{% if forloop.first %} class="is-scope"{% endif %}>
+              <div class="scope-chart-label"><span>{{ variant[language] | escape }}</span><strong>{{ variant.seconds }} s</strong></div>
+              <div class="scope-chart-track" aria-hidden="true"><span style="width: {{ width }}%"></span></div>
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="scope-chart-note">{{ copy.chart_note | escape }}</p>
+      </figure>
+    </section>
+
+    <section class="research-section scope-throughput">
+      <h2><span id="throughput-{{ language }}">{{ copy.throughput_heading | escape }}</span></h2>
+      {% assign figure_url = '/assets/img/research/scope-throughput-fig4.png' | relative_url %}
+      <div class="scope-throughput-layout">
+        <figure>
+          <p class="scope-scroll-hint">{{ copy.scroll_hint | escape }}</p>
+          <div class="scope-scroll" role="region" tabindex="0" aria-labelledby="throughput-{{ language }}">
+            <img src="{{ figure_url }}" alt="{{ copy.throughput_alt | escape }}" width="1595" height="1513" loading="lazy">
+          </div>
+          <figcaption>
+            <span>{{ copy.throughput_caption | escape }}</span>
+            <a href="{{ figure_url }}">{{ copy.open_figure | escape }} <span aria-hidden="true">↗</span></a>
+          </figcaption>
+        </figure>
+        <dl class="scope-figure-guide">
+          {% for row in copy.throughput_guide %}
+            <dt>{{ row.title | escape }}</dt>
+            <dd>{{ row.detail | escape }}</dd>
+          {% endfor %}
+        </dl>
+      </div>
+    </section>
+
+    <section class="research-section scope-benchmark">
+      <h2><span id="benchmark-{{ language }}">{{ copy.benchmark_heading | escape }}</span></h2>
+      <p class="scope-prose">{{ copy.benchmark_intro | escape }}</p>
+      <p class="scope-scroll-hint">{{ copy.scroll_hint | escape }}</p>
+      <div class="scope-scroll" role="region" tabindex="0" aria-labelledby="benchmark-{{ language }}">
+        <table aria-labelledby="benchmark-{{ language }}" aria-describedby="benchmark-note-{{ language }}">
+          <thead>
+            <tr>
+              {% for column in copy.benchmark_columns %}
+                <th scope="col">{{ column | escape }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in project.benchmarks %}
+              <tr>
+                <th scope="row">{{ row.case }} · k = {{ row.k }}</th>
+                <td><strong>{{ row.scope }}</strong></td>
+                <td>{{ row.cpu }}</td>
+                <td>{{ row.external_time }} <small>{{ row.external }}</small></td>
+                <td class="scope-speedup">{{ row.vs_external }}×</td>
+                <td class="scope-speedup">{{ row.vs_cpu }}×</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p id="benchmark-note-{{ language }}" class="scope-data-note">{{ copy.benchmark_note | escape }}</p>
+    </section>
+
+    <section class="research-section scope-limits">
+      <h2>{{ copy.limits_heading | escape }}</h2>
+      {% for detail in copy.limits %}
+        <p>{{ detail | escape }}</p>
+      {% endfor %}
+    </section>
+
+    <section class="research-section scope-reference">
+      <h2>{{ copy.paper_heading | escape }}</h2>
+      <p lang="en"><cite>{{ project.title | escape }}</cite><br>{{ project.authors | escape }} · HiPC 2026</p>
+      <a href="https://hipc.org/advance-program/">{{ copy.program | escape }} <span aria-hidden="true">↗</span></a>
+    </section>
+  </div>
+</article>

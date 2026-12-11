@@ -1,0 +1,22 @@
+---
+layout: default
+title: SCOPE
+description: Shared-stage CPU–DPU Orchestration for PIM Environments. How CPU–DPU co-sorting improves end-to-end k-mer counting on UPMEM.
+permalink: /research/scope/
+research_page: true
+lang: en
+---
+
+<main class="research-page scope-page" data-language-page>
+  <nav class="research-shell research-toolbar" aria-label="Research">
+    <a href="{{ '/' | relative_url }}#research" data-language-link><span aria-hidden="true">←</span> <span data-language-content="en" lang="en">Research</span><span data-language-content="ko" lang="ko">연구</span></a>
+    {% include research-language-controls.html target="scope" %}
+  </nav>
+  {% assign project = site.data.scope %}
+  {% assign languages = 'en,ko' | split: ',' %}
+  {% for language in languages %}
+    {% assign copy = project[language] %}
+    {% include scope-story.html copy=copy language=language %}
+  {% endfor %}
+</main>
+<script src="{{ '/assets/js/research-language.js' | relative_url }}"></script>

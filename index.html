@@ -1,3 +1,78 @@
 ---
-layout: home
+layout: page
+title: Minsu Choi
+description: Minsu Choi’s research interests in GPU computing, processing-in-memory, and quantum computing.
+permalink: /
+research_page: true
+lang: en
 ---
+
+{% assign languages = 'en,ko' | split: ',' %}
+{% assign about = site.data.about %}
+<div class="about-page" data-language-page>
+  <div class="about-language-toolbar">
+    {% include research-language-controls.html target="about" %}
+  </div>
+  <header class="about-profile">
+    <img src="{{ '/assets/img/uploads/profile2.jpg' | relative_url }}" alt="Minsu Choi" width="960" height="1280">
+    <div>
+      {% for language in languages %}
+        {% assign copy = about[language] %}
+        <div id="about-{{ language }}" lang="{{ language }}" data-language-content="{{ language }}">
+          <h1 class="post-title">{{ copy.name | escape }}</h1>
+          <p class="post-subtitle">{{ copy.affiliation | escape }}</p>
+          <figure class="about-quote" lang="en">
+            <blockquote>
+              <p>Genius is not the answer to all questions.<br>
+                It's the question to all answers.</p>
+            </blockquote>
+            <figcaption>— Tablo, <em><cite>Lesson One (2003)</cite>, Korean Rapper</em></figcaption>
+          </figure>
+          <p class="about-profile-links">
+            <a href="{{ '/블로그-주인장-소개/' | relative_url }}">{{ copy.bio_link | escape }}</a>
+            <a href="{{ '/blog/' | relative_url }}">{{ copy.blog_link | escape }}</a>
+          </p>
+        </div>
+      {% endfor %}
+    </div>
+  </header>
+
+  <section id="research">
+    {% for language in languages %}
+      {% assign copy = about[language] %}
+      <div lang="{{ language }}" data-language-content="{{ language }}">
+        <h2>{{ copy.research | escape }}</h2>
+        <p><strong>{{ copy.question | escape }}</strong></p>
+        <p>{{ copy.interests | escape }}</p>
+        <a class="about-project" href="{{ '/research/scope/' | relative_url }}{% if language == 'ko' %}?lang=ko{% endif %}" aria-labelledby="scope-project-{{ language }}" data-language-link>
+          <div>
+            <ul class="about-project-tags" aria-label="{{ copy.project_tags_label | escape }}">
+              {% for tag in copy.project_tags %}
+                <li>{{ tag | escape }}</li>
+              {% endfor %}
+            </ul>
+            <h3><span id="scope-project-{{ language }}">SCOPE</span></h3>
+            <p class="about-project-title" lang="en">Shared-stage CPU–DPU Orchestration for PIM Environments</p>
+            <p>{{ copy.project_summary | escape }}</p>
+          </div>
+          <span class="about-project-action">{{ copy.project_link | escape }} <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+    {% endfor %}
+  </section>
+
+  <section>
+    {% for language in languages %}
+      {% assign copy = about[language] %}
+      <div lang="{{ language }}" data-language-content="{{ language }}">
+        <h2>{{ copy.notes | escape }}</h2>
+        <ul>
+          {% for series in about.series %}
+            <li><a href="{{ series.path | relative_url }}">{{ series[language] | escape }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+<script src="{{ '/assets/js/research-language.js' | relative_url }}"></script>

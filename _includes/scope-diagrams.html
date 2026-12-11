@@ -1,0 +1,91 @@
+{% assign pipeline = include.copy.pipeline %}
+{% assign radix = include.copy.radix %}
+
+<section class="research-section">
+  <div class="scope-prose">
+    <h2>{{ pipeline.heading | escape }}</h2>
+    <p>{{ pipeline.intro | escape }}</p>
+  </div>
+  <figure class="scope-diagram">
+    <ol class="scope-pipeline">
+      <li class="scope-stage">
+        <h3 lang="en">Reader</h3>
+        <p>{{ pipeline.reader | escape }}</p>
+      </li>
+      <li class="scope-stage">
+        <h3 lang="en">Parser</h3>
+        <p>{{ pipeline.parser | escape }}</p>
+      </li>
+      <li class="scope-stage scope-shared-stage">
+        <h3 lang="en">Shared Sorter</h3>
+        <p class="scope-sort-boundary">{{ pipeline.input_queue | escape }}</p>
+        <div class="scope-sort-paths">
+          <div class="scope-sort-path scope-dpu-path">
+            <h4 lang="en">DPU · Radix sort</h4>
+            <p>{{ pipeline.dpu | escape }}</p>
+          </div>
+          <div class="scope-sort-path scope-cpu-path">
+            <h4 lang="en">CPU · std::sort</h4>
+            <p>{{ pipeline.cpu | escape }}</p>
+          </div>
+        </div>
+        <p class="scope-sort-boundary">{{ pipeline.output_queue | escape }}</p>
+      </li>
+      <li class="scope-stage">
+        <h3 lang="en">Merger</h3>
+        <p>{{ pipeline.merger | escape }}</p>
+        <p class="scope-stage-output">{{ pipeline.output | escape }}</p>
+      </li>
+    </ol>
+    <figcaption>{{ pipeline.caption | escape }}</figcaption>
+  </figure>
+</section>
+
+<section class="research-section">
+  <div class="scope-prose">
+    <h2>{{ radix.heading | escape }}</h2>
+    <p>{{ radix.intro | escape }}</p>
+  </div>
+  <figure class="scope-diagram scope-radix">
+    <div class="scope-memory-map">
+      <div class="scope-memory scope-mram">
+        <h3 lang="en">MRAM <span>64 MB</span></h3>
+        <p>{{ radix.mram | escape }}</p>
+        <div class="scope-memory-items">
+          {% for buffer in radix.buffers %}
+            <span>{{ buffer | escape }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="scope-dma">
+        <span aria-hidden="true"></span>
+        <b>DMA</b>
+        <small>{{ radix.dma | escape }}</small>
+      </div>
+      <div class="scope-memory scope-wram">
+        <h3 lang="en">WRAM <span>64 KB</span></h3>
+        <p>{{ radix.wram | escape }}</p>
+        <dl>
+          <dt>{{ radix.shared | escape }}</dt>
+          <dd>{{ radix.shared_state | escape }}</dd>
+          <dt>{{ radix.tasklet | escape }}</dt>
+          <dd>{{ radix.local_state | escape }}</dd>
+        </dl>
+      </div>
+    </div>
+    <h3 class="scope-pass-label">{{ radix.pass | escape }}</h3>
+    <ol class="scope-radix-steps">
+      {% for step in radix.steps %}
+        <li>
+          <h4>{{ step.title | escape }}</h4>
+          <p>{{ step.detail | escape }}</p>
+        </li>
+      {% endfor %}
+    </ol>
+    <div class="scope-radix-footer">
+      <p><strong><span aria-hidden="true">↻</span> {{ radix.repeat_label | escape }}</strong> {{ radix.repeat | escape }}</p>
+      <p><strong><span aria-hidden="true">→</span> {{ radix.finish_label | escape }}</strong> {{ radix.finish | escape }}</p>
+    </div>
+    <figcaption>{{ radix.caption | escape }}</figcaption>
+  </figure>
+</section>

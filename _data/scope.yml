@@ -1,0 +1,217 @@
+title: "SCOPE: Shared-stage CPU–DPU Orchestration for PIM Environments"
+authors: Minsu Choi, Jeonggeun Kim, Dukyun Nam
+benchmarks:
+  - {case: CE, k: 17, scope: "25.36", cpu: "37.20", external: Gerbil, external_time: "27.01", vs_external: "1.06", vs_cpu: "1.47"}
+  - {case: CE, k: 31, scope: "25.16", cpu: "37.51", external: KMC3, external_time: "33.04", vs_external: "1.31", vs_cpu: "1.49"}
+  - {case: OS, k: 17, scope: "68.05", cpu: "87.38", external: KMC3, external_time: "91.15", vs_external: "1.34", vs_cpu: "1.28"}
+  - {case: OS, k: 31, scope: "67.08", cpu: "86.58", external: KMC3, external_time: "89.16", vs_external: "1.33", vs_cpu: "1.29"}
+  - {case: CL, k: 17, scope: "88.38", cpu: "126.21", external: Gerbil, external_time: "108.85", vs_external: "1.23", vs_cpu: "1.43"}
+  - {case: CL, k: 31, scope: "95.62", cpu: "127.32", external: Gerbil, external_time: "103.87", vs_external: "1.09", vs_cpu: "1.33"}
+variants:
+  - seconds: 25.14
+    ko: SCOPE (CPU + DPU 공동 정렬, 중첩)
+    en: SCOPE (CPU + DPU co-sorting, overlap)
+  - seconds: 37.14
+    ko: CPU 정렬만 사용
+    en: CPU sorter only
+  - seconds: 45.01
+    ko: DPU 정렬만 사용
+    en: DPU sorter only
+  - seconds: 48.81
+    ko: 공동 정렬, 중첩 제거
+    en: Co-sorting, no overlap
+  - seconds: 62.76
+    ko: DPU 정렬만 사용, 중첩 제거
+    en: DPU sorter only, no overlap
+
+ko:
+  question: CPU보다 느린 DPU도 파이프라인을 더 빠르게 만들 수 있을까?
+  summary: CPU가 다음 입력을 읽는 동안 DPU가 앞선 배치를 정렬해 준다면 어떨까요? 정렬을 누가 맡느냐에 따라 처음부터 끝까지 걸리는 시간이 어떻게 달라지는지 살펴봤습니다.
+  illustration_alt: 파란 칩과 주황색 칩이 각자 정렬한 카드 묶음을 같은 더미로 가져가는 손그림
+  pim:
+    heading: 데이터가 있는 곳에서 일하면 어떨까?
+    intro: "보통 CPU가 데이터를 처리하려면 메모리에서 읽어 와야 합니다. 훑어볼 데이터가 많고 각 항목에서 할 일이 적을수록, 계산보다 데이터를 옮기는 데 드는 비용이 커질 수 있습니다. PIM(Processing-in-Memory)은 일부 연산을 메모리 가까이에서 실행해 이런 데이터 이동을 줄이는 방식입니다."
+    alt: "왼쪽은 메모리의 데이터가 멀리 있는 CPU까지 이동하는 모습, 오른쪽은 메모리 바로 옆의 연산 장치가 데이터를 처리하는 모습을 그린 두들"
+    host: "CPU 방식 · 데이터를 연산 장치로"
+    near_memory: "PIM 방식 · 일부 연산을 메모리 가까이로"
+    bridge: "SCOPE가 사용하는 UPMEM에는 메모리 가까이에서 프로그램을 실행하는 작은 코어인 DPU가 있습니다. CPU가 입력과 최종 집계를 맡는 동안, DPU는 옆에 있는 메모리에서 자신에게 배정된 정렬을 처리할 수 있습니다."
+  kmer_caption: "k = 3이면 한 칸씩 옮길 때마다 새 조각이 나옵니다. 이 조각들이 정렬 대기열로 들어갑니다."
+  motivation:
+    - title: 지금까지 PIM은 어떤 문제를 풀어왔나?
+      paragraphs:
+        - "초기 UPMEM 연구는 기존 프로그램의 일부를 DPU로 옮겨 어떤 연산에 유리한지 살폈습니다. 이후에는 전송 비용을 줄이는 배치 처리로, 더 나아가 DPU에 데이터를 두고 여러 배치를 처리하거나 CPU와 DPU가 서로 다른 단계를 맡는 방식으로 확장됐습니다."
+        - "스트리밍 환경에서 상대적으로 덜 탐색된 경우가 있었습니다. 입력이 계속 들어올 때 CPU와 DPU가 같은 단계의 서로 다른 배치를 처리하면 어떨까요? 이때는 DPU가 배치를 처리하는 속도와 함께, 정렬 대기열이 줄어 앞 단계가 얼마나 더 빨리 진행할 수 있는지를 살펴봐야 합니다."
+    - title: 왜 k-mer counting을 골랐나?
+      show_kmers: true
+      paragraphs:
+        - "k-mer counting은 DNA 서열을 한 칸씩 옮겨가며 길이 k인 조각을 추출하고, 각 조각이 몇 번 나오는지 세는 작업입니다. 대규모 입력은 DPU 메모리에 한꺼번에 담기 어렵고, 입력을 읽고 파싱하는 동안 새 k-mer가 계속 생깁니다."
+        - "정렬 기반 구현에서는 파서가 k-mer를 만들어 대기열에 넣고, 정렬기는 이를 배치로 꺼내 처리합니다. 정렬이 밀려 대기열이 차면 파서도 기다릴 수 있습니다. 이 구조 덕분에 DPU의 기여가 정렬 단계 안에 그치는지, 파서와 전체 실행 시간까지 바꾸는지 함께 측정할 수 있습니다."
+    - title: 기존 파이프라인을 그대로 옮기면 어떻게 되나?
+      paragraphs:
+        - "출발점은 GPU용 k-mer 카운터인 RapidGKC였습니다. 이 방식은 같은 minimizer를 공유하는 연속 k-mer를 supermer로 묶어 저장량을 줄입니다. 이 구조를 최대한 유지한 채 UPMEM으로 옮겨 보니 두 가지 문제가 드러났습니다."
+      findings:
+        - title: 일부 파티션에 일이 몰렸다
+          detail: "C. elegans 데이터에서 K = 31일 때, 4,096개 파티션 중 DPU에서 처리할 수 있는 것은 약 10%였습니다. 8,192개로 늘리면 40.9%까지 올라갔지만, DPU 측 시간의 약 30%가 파티션 재분배를 위한 제어에 쓰였습니다."
+        - title: 가변 길이 처리에 제어 비용이 컸다
+          detail: "Supermer를 만들려면 길이가 다른 레코드를 다루고, 해시를 갱신하고, 데이터에 따라 분기해야 합니다. 이 생성 단계의 처리량은 CPU 전용 구성에서 282.3 MB/s, 256개 DPU를 쓰는 구성에서 74.2 MB/s였습니다."
+      conclusion: "그렇다면 DPU가 맡을 일을 더 좁혀볼 수 있습니다. CPU가 입력을 파싱해 고정 길이 키를 만들고, DPU에는 규칙적으로 처리할 수 있는 정렬 배치만 넘기는 방식입니다."
+  pipeline:
+    heading: CPU와 DPU가 같은 정렬 단계를 맡으려면?
+    intro: "두 장치가 서로 다른 배치를 정렬해도 결과를 똑같이 다룰 수 있어야 합니다. SCOPE는 각 배치의 목적지 파티션 태그를 보존해 이 조건을 만족시킵니다."
+    reader: "FASTA/FASTQ에서 서열을 읽고 파서에 나눠줍니다."
+    parser: "방향을 정규화한 k-mer를 만들고, 해시로 목적지 DPU 파티션을 정합니다."
+    input_queue: "목적지 파티션별 배치 대기열"
+    dpu: "호스트가 랭크 단위로 배치를 전송하고, 각 DPU가 맡은 배치를 기수 정렬합니다."
+    cpu: "DPU가 실행 중이면 CPU 정렬 스레드가 아직 전송하지 않은 배치를 가져갑니다."
+    output_queue: "목적지 태그가 붙은 정렬 결과"
+    merger: "같은 파티션의 정렬 결과를 모아 loser tree로 K-way merge를 수행합니다."
+    output: "k-mer별 출현 횟수"
+    caption: "논문 Fig. 2를 웹용으로 다시 그렸습니다. 동일한 k-mer는 같은 목적지 파티션으로 갑니다. 해시는 파티션을 고를 때만 쓰고, 정렬과 집계에는 원래 k-mer 키를 씁니다. DPU가 앞 배치를 정렬하는 동안 호스트는 후속 배치를 준비할 수 있습니다."
+  radix:
+    heading: DPU 정렬은 64 KB 작업 공간에서 어떻게 돌아갈까?
+    intro: "DPU마다 전체 배치를 담는 MRAM과 빠르지만 작은 WRAM이 있습니다. SCOPE의 Memory-aware radix sort는 배치 배열 두 개를 MRAM에 두고 WRAM에는 작은 작업 상태만 유지합니다. K ≤ 31에서는 각 키가 64비트이므로, 하위 8비트부터 차례로 정렬합니다."
+    mram: "전체 배치를 담는 큰 메모리"
+    buffers: ["배열 A · 현재 입력", "배열 B · 이번 패스의 출력"]
+    dma: "작은 블록 단위 전송"
+    wram: "DPU 코어의 작은 작업 공간"
+    shared: "공유 영역"
+    shared_state: "DMA 버퍼 · 전역 히스토그램 · 배치 오프셋"
+    tasklet: "tasklet(하드웨어 스레드)별 스택"
+    local_state: "로컬 히스토그램 · 로컬 오프셋"
+    pass: "8비트 한 자리의 처리 순서"
+    steps:
+      - {title: "블록 읽기", detail: "각 tasklet이 MRAM 입력 배열의 자기 구간을 작은 블록으로 나눠 WRAM DMA 버퍼로 읽습니다."}
+      - {title: "자리별 빈도 세기", detail: "현재 8비트 값의 빈도를 tasklet별 로컬 히스토그램에 병렬로 셉니다."}
+      - {title: "쓸 위치 계산", detail: "로컬 히스토그램을 전역 히스토그램으로 합쳐 각 8비트 값이 출력 배열에서 시작할 위치를 계산합니다."}
+      - {title: "다른 배열에 쓰기", detail: "계산한 위치를 사용해 레코드를 MRAM의 출력 배열에 안정적으로 재배치합니다."}
+    repeat_label: "배열의 역할을 바꿔 반복."
+    repeat: "이번 출력이 다음 입력이 됩니다. 64비트 키에 대해 총 8패스를 수행합니다."
+    finish_label: "마지막 패스가 끝나면."
+    finish: "정렬된 배치를 호스트의 Merger 대기열로 보냅니다."
+    caption: "논문 Fig. 3을 웹용으로 다시 그렸습니다. 전체 배치는 MRAM에 두고 정해진 크기의 블록을 처리하므로 WRAM 사용량은 배치 크기가 커져도 일정합니다."
+  result_heading: 효과는 정렬을 나누는 데서 왔나, 작업을 겹치는 데서 왔나?
+  result:
+    - "CE 데이터셋에서 정렬을 DPU에 전담시키면 전체 실행 시간은 45.01초로, CPU가 정렬을 전담할 때의 37.14초보다 길었습니다. CPU와 DPU가 정렬을 나누고 파싱과 겹쳐 실행한 SCOPE는 25.14초에 끝났습니다."
+    - "공동 정렬을 유지해도 파싱과 정렬의 중첩을 끄면 48.81초로 늘었습니다. 이 실험에서는 정렬 배치를 나누고 각 단계를 겹쳐 실행했을 때 전체 시간이 줄었습니다."
+  speedup: CPU 전용 대비 속도 향상 (CE, K = 31)
+  chart_title: 파이프라인 전체 실행 시간
+  chart_context: CE (C. elegans) · K = 31 · DPU 사용 구성은 256 DPUs
+  chart_note: 논문 Table III 및 발표자료의 구성 요소 제거 실험. 100회 평균, 95% 신뢰구간 ±0.85초 이내. 짧을수록 좋습니다.
+  benchmark_heading: 다른 데이터에서도 빨랐을까?
+  benchmark_intro: "세 데이터셋에서 k = 17과 31을 각각 시험했습니다. 각 행은 그 조건에서 가장 빨랐던 외부 CPU 구현과 CPU 전용 SCOPE를 함께 비교합니다."
+  benchmark_columns: ["조건", "SCOPE (초)", "CPU 전용 SCOPE (초)", "가장 빠른 외부 CPU (초)", "외부 CPU 대비", "CPU 전용 SCOPE 대비"]
+  benchmark_note: "논문 Table VI의 전체 실행 시간과 스피드업. CE는 C. elegans, OS는 O. sativa, CL은 Citrus L.입니다."
+  throughput_heading: 정렬을 도왔는데, 파서도 빨라졌다
+  throughput_alt: "3×3 처리량 그래프. 열은 CE, CL, OS이고 행은 전체 시스템, SCOPE의 CPU·DPU 정렬기, 파서입니다. K = 31에서 64, 128, 192, 256 채널을 비교합니다."
+  throughput_caption: "논문 Fig. 4. 왼쪽부터 CE, CL, OS 데이터셋. 처리량 단위는 초당 백만 k-mer입니다."
+  throughput_guide:
+    - title: 위 · 전체 파이프라인
+      detail: "64–128 DPU에서는 CPU 전용 구성이 앞섭니다. 192 DPU부터 세 데이터셋 모두 SCOPE가 앞섭니다."
+    - title: 중간 · CPU와 DPU 정렬기
+      detail: "DPU가 늘어날수록 DPU 쪽 정렬 처리량이 올라갑니다. CPU 쪽도 192 DPU까지 가파르게 올라갑니다."
+    - title: 아래 · CPU에서 실행되는 파서
+      detail: "64개에서 256개로 DPU를 늘렸을 때 파서 처리량이 1.44–1.66배가 됐습니다. 정렬 대기열의 부담을 덜어준 효과가 앞 단계까지 이어진 결과입니다."
+  open_figure: 그림 크게 보기
+  scroll_hint: 좌우로 밀어서 보기 ↔
+  limits_heading: 효과가 줄어드는 조건
+  limits:
+    - "속도를 얻는 데 메모리 비용이 들었습니다. K ≤ 31인 여섯 실험에서 SCOPE의 최대 메모리 사용량은 KMC3의 2.97–5.34배였습니다."
+    - "읽기·파싱이나 병합이 전체 시간을 지배하면 DPU를 더 추가해도 개선 폭이 줄어듭니다. K > 31에서는 키가 64비트 한 워드에 들어가지 않아 저장과 전송 비용이 커집니다. 다른 스트리밍 워크로드에서도 같은 효과가 나타나는지는 후속 검증이 필요합니다."
+  paper_heading: 논문 정보
+  program: HiPC 2026 공식 프로그램
+
+en:
+  question: Can a DPU that's slower than the CPU still speed up the pipeline?
+  summary: What if a DPU sorts one batch while the CPU is already reading the next? We measured what happens to the whole pipeline when we change who sorts each batch.
+  illustration_alt: Hand-drawn blue and orange chips carrying separately sorted batches to the same stack
+  pim:
+    heading: What if we work where the data lives?
+    intro: "A CPU usually fetches data from memory before it can do anything with it. When there is a lot of data to scan and little computation per item, moving the data can cost more than the computation itself. Processing-in-memory (PIM) runs some operations close to memory to reduce that movement."
+    alt: "Two-panel doodle. On the left, paper data travels from memory to a distant CPU. On the right, a processor works on the data next to memory."
+    host: "CPU execution · Bring the data to the processor"
+    near_memory: "PIM · Move some of the work closer to memory"
+    bridge: "In the UPMEM system SCOPE uses, small programmable cores called data processing units (DPUs) sit near memory. The CPU can handle input and final aggregation while DPUs sort their assigned batches using nearby memory."
+  kmer_caption: "With k = 3, each one-position shift produces a new piece for the sorting queue."
+  motivation:
+    - title: What problems has PIM tackled so far?
+      paragraphs:
+        - "Early UPMEM studies moved parts of existing applications to DPUs to see which operations mapped well. Later work studied batching to reduce transfer overhead, kept data resident on DPUs across batches, and split different pipeline stages between the CPU and DPUs."
+        - "One case remained less explored for streaming workloads. What happens when the CPU and DPUs process different batches within the same stage while new input keeps arriving? The question then extends beyond how fast a DPU sorts a batch. If the sorting queue drains faster, the upstream stages may also spend less time waiting."
+    - title: Why choose k-mer counting?
+      show_kmers: true
+      paragraphs:
+        - "K-mer counting slides a window of length k over DNA sequences and counts how often each substring appears. Large sequencing inputs exceed DPU memory capacity, and parsing continually produces more k-mers. The pipeline has to operate on multiple batches."
+        - "In a sorting-based implementation, the parser enqueues k-mers and sorters take batches from the queue. When sorting falls behind and the queue fills up, the parser can stall. This gives us a way to test whether adding a DPU sorter changes upstream progress and end-to-end runtime."
+    - title: What happens if we port the existing pipeline directly?
+      paragraphs:
+        - "We started with RapidGKC, a GPU-oriented counter that groups consecutive k-mers sharing a minimizer into a supermer to reduce storage. We ported the minimizer/supermer approach to UPMEM and found two mismatches."
+      findings:
+        - title: Uneven partitions concentrated the work
+          detail: "On the C. elegans dataset at K = 31, only about 10% of 4,096 bins were eligible for DPU execution. Increasing the count to 8,192 raised eligibility to 40.9%, but control operations for redistributing bins took about 30% of DPU-side time."
+        - title: Variable-length records were costly to process
+          detail: "Supermer generation requires variable-length records, frequent hash updates, and data-dependent branches. Throughput for this step was 282.3 MB/s in the CPU-only configuration and 74.2 MB/s in the configuration with 256 DPUs."
+      conclusion: "We narrowed the DPU's job to regular sorting batches. The CPU would parse the input and emit fixed-length keys that either device could sort."
+  pipeline:
+    heading: How can CPU and DPU workers share one sorting stage?
+    intro: "The devices can sort different batches as long as their results are interchangeable. SCOPE makes that possible by keeping each batch’s destination partition tag."
+    reader: "Read FASTA/FASTQ sequences and distribute them to parser threads."
+    parser: "Generate canonical k-mers and hash each key to choose its destination DPU partition."
+    input_queue: "Pending batches by destination partition"
+    dpu: "The host transfers and launches a batch per rank. Each DPU radix-sorts its assigned input."
+    cpu: "While DPUs are busy, CPU sorter threads take batches that have yet to be sent."
+    output_queue: "Sorted runs with destination tags"
+    merger: "Collect runs from the same partition and use a loser tree for the K-way merge."
+    output: "Count per k-mer"
+    caption: "Adapted from paper Fig. 2. Identical k-mers map to the same partition. The hash selects that partition, and sorting and counting use the original k-mer keys. The host can prepare later batches while DPUs sort an earlier one."
+  radix:
+    heading: How does the DPU sort with 64 KB of working memory?
+    intro: "Each DPU has MRAM for the full batch and much smaller, faster WRAM. SCOPE’s memory-aware radix sort keeps two batch arrays in MRAM and uses WRAM for bounded working state. With K ≤ 31, each key fits in 64 bits, so the sorter works through 8-bit digits starting from the least significant one."
+    mram: "Holds the full batch"
+    buffers: ["Array A · Current input", "Array B · Output for this pass"]
+    dma: "Transfers in bounded chunks"
+    wram: "Small on-core workspace"
+    shared: "Shared WRAM"
+    shared_state: "DMA buffers · global histogram · offsets"
+    tasklet: "Stack per tasklet (hardware thread)"
+    local_state: "Local histogram · local offsets"
+    pass: "One pass over an 8-bit digit"
+    steps:
+      - {title: "Read a chunk", detail: "Each tasklet reads its range from the MRAM input array into a WRAM DMA buffer in bounded chunks."}
+      - {title: "Count digit values", detail: "Tasklets build their own histograms of the current 8-bit digit in parallel."}
+      - {title: "Compute write offsets", detail: "Combine local histograms into a global one and derive where each digit value starts in the output array."}
+      - {title: "Write to the other array", detail: "Use the offsets to stably place records in the MRAM output array."}
+    repeat_label: "Swap the array roles and repeat."
+    repeat: "This pass’s output becomes the next input. A 64-bit key takes eight passes."
+    finish_label: "After the final pass."
+    finish: "Send the sorted batch to the host Merger queue."
+    caption: "Adapted from paper Fig. 3. The full batch stays in MRAM and moves through fixed-size buffers, so WRAM usage stays constant as the batch grows."
+  result_heading: What did co-sorting and overlap each contribute?
+  result:
+    - "On the CE dataset, assigning all sorting to the DPUs took 45.01 s end to end, compared with 37.14 s when the CPU handled all sorting. SCOPE, with shared sorting and overlap, finished in 25.14 s."
+    - "Keeping co-sorting but disabling parser–sorter overlap increased runtime to 48.81 s. In this experiment, the end-to-end gain came from combining shared work with overlapping stages."
+  speedup: Speedup over CPU-only SCOPE (CE, K = 31)
+  chart_title: End-to-end wall-clock time
+  chart_context: CE (C. elegans) · K = 31 · 256 DPUs in DPU configurations
+  chart_note: Ablation study from Table III and the talk. Mean of 100 runs, with 95% confidence intervals within ±0.85 s. Shorter is better.
+  benchmark_heading: Was it faster on other inputs too?
+  benchmark_intro: "We tried k = 17 and 31 on three datasets. Each row compares SCOPE with its CPU-only variant and the fastest external CPU implementation for that case."
+  benchmark_columns: ["Case", "SCOPE (s)", "CPU-only SCOPE (s)", "Fastest external CPU (s)", "vs. external CPU", "vs. CPU-only SCOPE"]
+  benchmark_note: "End-to-end times and speedups from Table VI. CE is C. elegans, OS is O. sativa, and CL is Citrus L."
+  throughput_heading: Helping the sorters sped up the parser too
+  throughput_alt: "3×3 throughput chart. Columns are CE, CL, and OS. Rows show total system, SCOPE CPU and DPU sorters, and parser throughput. At K = 31 the chart compares 64, 128, 192, and 256 channels."
+  throughput_caption: "Paper Fig. 4. Columns are CE, CL, and OS from left to right. Throughput is in millions of k-mers per second."
+  throughput_guide:
+    - title: Top · Whole pipeline
+      detail: "CPU-only leads at 64–128 DPUs. From 192 DPUs onward, SCOPE leads on all three datasets."
+    - title: Middle · CPU and DPU sorters
+      detail: "DPU sorting throughput rises as more DPUs join. CPU sorting throughput also climbs sharply up to the 192-DPU configuration."
+    - title: Bottom · Parser on the CPU
+      detail: "From 64 to 256 DPUs, parser throughput grew by a factor of 1.44–1.66. Relieving pressure in the sorting queue helped the stage that feeds it."
+  open_figure: Open full-size figure
+  scroll_hint: Swipe to see more ↔
+  limits_heading: Where the benefit shrinks
+  limits:
+    - "The speedup came with a memory cost. Across the six cases with K ≤ 31, peak memory usage was 2.97–5.34× that of KMC3."
+    - "Adding DPUs yields less improvement when reading, parsing, or merging dominates runtime. At K > 31, keys no longer fit in a single 64-bit word, increasing storage and transfer costs. The effect on other streaming workloads remains to be validated."
+  paper_heading: Paper
+  program: HiPC 2026 official program

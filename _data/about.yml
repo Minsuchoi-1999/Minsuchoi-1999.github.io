@@ -1,0 +1,38 @@
+series:
+  - path: /c-언어(27)-강의를-마무리-하며/
+    en: C programming
+    ko: C 언어 강의 몰아보기
+  - path: /자료구조(22)-강의를-마무리-하며/
+    en: Data structures in C
+    ko: C 언어 자료구조 강의 몰아보기
+  - path: /객체지향프로그래밍(30)-강의를-마무리-하며/
+    en: Object-oriented programming in C++
+    ko: C++ 객체지향 프로그래밍 강의 몰아보기
+
+en:
+  name: Minsu Choi
+  affiliation: Master's student in Computer Science and Engineering at Kyungpook National University
+  bio_link: More about me
+  blog_link: Blog (Korean)
+  research: Research
+  question: How does the hardware we compute on shape the way we solve a problem?
+  interests: My interests span GPU computing, processing-in-memory (PIM), and quantum computing. I’m curious how their different ways of computing open up new choices in algorithm and system design.
+  project_tags_label: Project tags
+  project_tags: [HiPC 2026, PIM, k-mer counting]
+  project_link: View project
+  project_summary: A k-mer counting pipeline in which CPUs and DPUs share one sorting stage on UPMEM.
+  notes: Programming notes in Korean
+
+ko:
+  name: 최민수
+  affiliation: 경북대학교 컴퓨터학부 석사과정
+  bio_link: 더 자세한 소개 (영어)
+  blog_link: 블로그 글 보기
+  research: 연구
+  question: 연산을 수행하는 하드웨어가 달라지면 문제를 푸는 방식은 어떻게 달라질까요?
+  interests: GPU 컴퓨팅, 메모리 내 연산(PIM), 양자 컴퓨팅에 관심이 있습니다. 서로 다른 연산 방식이 알고리즘과 시스템 설계에 어떤 선택지를 열어주는지 궁금합니다.
+  project_tags_label: 프로젝트 태그
+  project_tags: [HiPC 2026, PIM, k-mer 카운팅]
+  project_link: 프로젝트 보기
+  project_summary: UPMEM에서 CPU와 DPU가 정렬 단계를 공유하는 k-mer 카운팅 파이프라인
+  notes: 프로그래밍 강의

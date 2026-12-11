@@ -15,8 +15,8 @@ show_hero: true
 menu:
   - title: Home
     url: /
-  - title: About
-    url: /about
+  - title: Blog (Korean)
+    url: /blog/
   - title: Contact
     url: /contact
   - title: Feed
@@ -89,7 +89,7 @@ permalink: /:title/
 collections:
   authors:
     output: true
-paginate_path: "/page/:num/"
+paginate_path: "/blog/page/:num/"
 show_get_theme_btn: false
 use_logo: false
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ site.language }}" class="no-js">
+<html lang="{{ page.lang | default: site.language }}" class="no-js">
     {% include head.html %}
     <body class="has-push-menu">
         {% include minutes-to-read.html %}
@@ -130,7 +130,7 @@
             "url": {{ page.url | prepend: site.baseurl | prepend: site.url | jsonify }},
             "articleBody": {{ content | strip_html | strip_newlines | jsonify }},
             "wordcount": "{{ content | number_of_words }}",
-            "inLanguage": "{{ site.language }}",
+            "inLanguage": "{{ page.lang | default: site.language }}",
             "dateCreated": "{{ page.date | date: '%Y-%m-%d/' }}",
             "datePublished": "{{ page.date | date: '%Y-%m-%d/' }}",
             "dateModified": "{{ page.date | date: '%Y-%m-%d/' }}",

@@ -1,0 +1,22 @@
+---
+---
+{% assign destination = page.destination | relative_url %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="{{ '/' | absolute_url }}">
+    <title>Moved | Minflix</title>
+    <script>
+      const destination = new URL({{ destination | jsonify }}, window.location.href);
+      destination.search = window.location.search;
+      if (!destination.hash) destination.hash = window.location.hash;
+      window.location.replace(destination.href);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url={{ destination }}"></noscript>
+  </head>
+  <body>
+    <p><a href="{{ destination }}">Continue to the home page</a></p>
+  </body>
+</html>
