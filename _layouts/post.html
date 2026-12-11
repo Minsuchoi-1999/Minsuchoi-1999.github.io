@@ -154,9 +154,9 @@
                 "url": {{ "/" | prepend: site.baseurl | prepend: site.url | jsonify }},
                 "logo": {
                     "@type": "ImageObject",
-                    "url": {{ "/assets/img/blog-image.png" | prepend: site.baseurl | prepend: site.url | jsonify }},
-                    "width": "600",
-                    "height": "315"
+                    "url": {{ '/assets/img/icons/apple-touch-icon.png' | absolute_url | append: '?v=minflix' | jsonify }},
+                    "width": 180,
+                    "height": 180
                 }
             },
             "mainEntityOfPage": "True",
